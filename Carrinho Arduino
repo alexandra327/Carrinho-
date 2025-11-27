@@ -1,0 +1,193 @@
+// ====== SENSOR ULTRASSÔNICO ======
+#define TRIGGER A0
+#define ECHO    A1
+
+// ====== MOTORES – EXATAMENTE SUA PINAGEM ======
+
+// --- Ponte H A (motores traseiros) ---
+int ENA_A = 10;  // Traseiro Direito - PWM
+int IN1_A = 9;  
+int IN2_A = 8;
+
+int ENB_A = 5;   // Traseiro Esquerdo - PWM
+int IN3_A = 7;
+int IN4_A = 6;
+
+// --- Ponte H B (motores dianteiros) ---
+int ENA_B = 3;   // Frente Esquerda - PWM
+int IN1_B = 13;  
+int IN2_B = 12;  
+
+int ENB_B = 2;   // Frente Direita - PWM
+int IN3_B = 11;  
+int IN4_B = 4;
+
+int velocidade = 250;
+int distanciaParada = 20;
+
+
+// ====================== SETUP ======================
+void setup() {
+  Serial.begin(9600);
+
+  pinMode(TRIGGER, OUTPUT);
+  pinMode(ECHO, INPUT);
+
+  pinMode(IN1_A, OUTPUT); pinMode(IN2_A, OUTPUT);
+  pinMode(IN3_A, OUTPUT); pinMode(IN4_A, OUTPUT);
+  pinMode(ENA_A, OUTPUT); pinMode(ENB_A, OUTPUT);
+
+  pinMode(IN1_B, OUTPUT); pinMode(IN2_B, OUTPUT);
+  pinMode(IN3_B, OUTPUT); pinMode(IN4_B, OUTPUT);
+  pinMode(ENA_B, OUTPUT); pinMode(ENB_B, OUTPUT);
+
+  desligarTodos();
+}
+
+
+// ============ FUNÇÃO DE DISTÂNCIA ============
+long medirDistancia() {
+  digitalWrite(TRIGGER, LOW);
+  delayMicroseconds(2);
+  digitalWrite(TRIGGER, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIGGER, LOW);
+
+  long duracao = pulseIn(ECHO, HIGH, 25000); 
+  long distancia = duracao * 0.034 / 2;
+
+  return distancia;
+}
+
+
+
+// ====================== MOVIMENTOS ======================
+
+// ---- ANDAR PARA FRENTE ----
+void frente() {
+
+  // Frente Esquerda (IN2_B → HIGH, IN1_B → LOW)
+  digitalWrite(IN2_B, HIGH);
+  digitalWrite(IN1_B, LOW);
+
+  // Frente Direita
+  digitalWrite(IN3_B, HIGH);
+  digitalWrite(IN4_B, LOW);
+
+  // Traseiro Direito
+  digitalWrite(IN1_A, HIGH);
+  digitalWrite(IN2_A, LOW);
+
+  // Traseiro Esquerdo
+  digitalWrite(IN3_A, HIGH);
+  digitalWrite(IN4_A, LOW);
+
+  analogWrite(ENA_A, velocidade);
+  analogWrite(ENB_A, velocidade);
+  analogWrite(ENA_B, velocidade);
+  analogWrite(ENB_B, velocidade);
+}
+
+
+// ---- RÉ ----
+void tras() {
+
+  digitalWrite(IN2_B, LOW);
+  digitalWrite(IN1_B, HIGH);
+
+  digitalWrite(IN3_B, LOW);
+  digitalWrite(IN4_B, HIGH);
+
+  digitalWrite(IN1_A, LOW);
+  digitalWrite(IN2_A, HIGH);
+
+  digitalWrite(IN3_A, LOW);
+  digitalWrite(IN4_A, HIGH);
+
+  analogWrite(ENA_A, velocidade);
+  analogWrite(ENB_A, velocidade);
+  analogWrite(ENA_B, velocidade);
+  analogWrite(ENB_B, velocidade);
+}
+
+
+// ---- VIRAR À DIREITA ----
+void virarDireita() {
+
+  // lado esquerdo para frente
+  digitalWrite(IN2_B, HIGH);
+  digitalWrite(IN1_B, LOW);
+  digitalWrite(IN3_A, HIGH);
+  digitalWrite(IN4_A, LOW);
+
+  // lado direito para trás
+  digitalWrite(IN3_B, LOW);
+  digitalWrite(IN4_B, HIGH);
+  digitalWrite(IN1_A, LOW);
+  digitalWrite(IN2_A, HIGH);
+
+  analogWrite(ENA_A, velocidade);
+  analogWrite(ENB_A, velocidade);
+  analogWrite(ENA_B, velocidade);
+  analogWrite(ENB_B, velocidade);
+}
+
+
+// ---- VIRAR À ESQUERDA ----
+void virarEsquerda() {
+
+  // lado direito para frente
+  digitalWrite(IN3_B, HIGH);
+  digitalWrite(IN4_B, LOW);
+  digitalWrite(IN1_A, HIGH);
+  digitalWrite(IN2_A, LOW);
+
+  // lado esquerdo para trás
+  digitalWrite(IN2_B, LOW);
+  digitalWrite(IN1_B, HIGH);
+  digitalWrite(IN3_A, LOW);
+  digitalWrite(IN4_A, HIGH);
+
+  analogWrite(ENA_A, velocidade);
+  analogWrite(ENB_A, velocidade);
+  analogWrite(ENA_B, velocidade);
+  analogWrite(ENB_B, velocidade);
+}
+
+
+// ---- DESLIGAR TUDO ----
+void desligarTodos() {
+  digitalWrite(IN1_A, LOW); digitalWrite(IN2_A, LOW);
+  digitalWrite(IN3_A, LOW); digitalWrite(IN4_A, LOW);
+  analogWrite(ENA_A, 0); analogWrite(ENB_A, 0);
+
+  digitalWrite(IN1_B, LOW); digitalWrite(IN2_B, LOW);
+  digitalWrite(IN3_B, LOW); digitalWrite(IN4_B, LOW);
+  analogWrite(ENA_B, 0); analogWrite(ENB_B, 0);
+}
+
+
+
+// ====================== LOOP AUTÔNOMO ======================
+void loop() {
+
+  long d = medirDistancia();
+  Serial.print("Distância: ");
+  Serial.println(d);
+
+  if (d > distanciaParada || d == 0) {
+    frente();
+  } else {
+    desligarTodos();
+    delay(150);
+
+    tras();
+    delay(300);
+
+    desligarTodos();
+    delay(200);
+
+    virarDireita();
+    delay(350);
+  }
+} Código do carrinho
